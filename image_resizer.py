@@ -67,6 +67,7 @@ class T:
 # ═══════════════════════════════════════════════════════════════
 PRESET_CATEGORIES: dict[str, dict[str, str]] = {
     "🍎 Apple": {
+        "iPhone 16/17 Pro Max (6.9\")": "1320×2868",
         "iPhone 14 Pro Max":       "1290×2796",
         "iPhone 14 Plus":          "1284×2778",
         "iPhone 14 / 14 Pro":      "1179×2556",
@@ -685,6 +686,62 @@ class ImageResizerApp:
 
 
 # ═══════════════════════════════════════════════════════════════
+#  CLI 批量模式（无 GUI；复用同一套 sips fit/fill/crop-center 逻辑）
+#  python3 image_resizer.py --batch --input <文件或目录> --out <目录> \
+#      --width 1320 --height 2868 --mode crop-center
+# ═══════════════════════════════════════════════════════════════
+def _batch_resize_one(src: str, dst: str, tw: int, th: int, mode: str) -> tuple[bool, str]:
+    app = ImageResizerApp.__new__(ImageResizerApp)
+    return app._resize_one(src, dst, tw, th, mode)
+
+
+def _batch_main(argv: list[str]) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(description="批量裁切/缩放图片到指定尺寸（无 GUI）")
+    ap.add_argument("--batch", action="store_true", help="启用 CLI 批量模式")
+    ap.add_argument("--input", required=True, help="源图片文件或目录")
+    ap.add_argument("--out", required=True, help="输出目录")
+    ap.add_argument("--width", type=int, required=True, help="目标宽度 px")
+    ap.add_argument("--height", type=int, required=True, help="目标高度 px")
+    ap.add_argument(
+        "--mode",
+        default="crop-center",
+        choices=["fit", "fill", "crop-center"],
+        help="fit 等比缩放 / fill 拉伸 / crop-center 居中裁切（默认）",
+    )
+    args = ap.parse_args(argv)
+    if args.width <= 0 or args.height <= 0:
+        print("错误：宽高必须为正整数")
+        return 2
+    src_path = Path(args.input)
+    if not src_path.exists():
+        print(f"错误：输入不存在 {src_path}")
+        return 2
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    exts = {".png", ".jpg", ".jpeg", ".heic", ".webp", ".avif", ".bmp", ".tiff", ".gif"}
+    files = sorted(
+        [p for p in (src_path.iterdir() if src_path.is_dir() else [src_path])
+         if p.is_file() and p.suffix.lower() in exts]
+    )
+    if not files:
+        print("错误：没有找到图片")
+        return 1
+    ok_count = 0
+    for src in files:
+        dst = out_dir / f"{src.stem}_{args.width}x{args.height}{src.suffix}"
+        ok, err = _batch_resize_one(str(src), str(dst), args.width, args.height, args.mode)
+        if ok:
+            ok_count += 1
+            print(f"OK  {src.name} -> {dst.name}")
+        else:
+            print(f"ERR {src.name}: {err}")
+    print(f"完成：{ok_count}/{len(files)} -> {out_dir}")
+    return 0 if ok_count == len(files) else 1
+
+
+# ═══════════════════════════════════════════════════════════════
 def main():
     root = Tk()
     try:
@@ -696,4 +753,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--batch" in sys.argv:
+        sys.exit(_batch_main(sys.argv[1:]))
     main()

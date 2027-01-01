@@ -22,7 +22,7 @@ python3.11 image_resizer.py
 
 | 分类 | 覆盖范围 |
 |------|----------|
-| 🍎 **Apple** | iPhone 14 Pro Max / 14 Plus / 14 Pro / 13 Pro Max / SE、iPad Pro 12.9" / 11" / mini、Apple Watch 49/45/41mm、Mac 16:10 / 14" |
+| 🍎 **Apple** | iPhone 16/17 Pro Max 6.9" (1320×2868) / 14 Pro Max / 14 Plus / 14 Pro / 13 Pro Max / SE、iPad Pro 12.9" / 11" / mini、Apple Watch 49/45/41mm、Mac 16:10 / 14" |
 | 🤖 **Google Play** | 手机截图（竖/横）、平板 7" / 10"、Feature Graphic、TV Banner、Wear OS、应用图标 |
 | 🛒 **第三方商店** | 华为 AppGallery、三星 Galaxy Store、小米 GetApps、OPPO 软件商店、vivo 应用商店、腾讯应用宝、TapTap |
 | 🌐 **通用 / 社交** | 16:9 / 4:3 / 1:1、微信公众号封面、视频号封面、小红书、Instagram、Twitter/X、LinkedIn |
@@ -60,6 +60,22 @@ python3.11 image_resizer.py
 ```
 
 输出文件名格式：`原文件名_宽x高.扩展名`
+
+## 命令行批量模式（无 GUI，1.0.0 起新增）
+
+```bash
+# 把目录里所有图片居中裁切到 iPhone 6.9" App Store 尺寸 1320×2868
+python3 image_resizer.py --batch \
+  --input ./raw_screenshots \
+  --out ./appstore_6.9 \
+  --width 1320 --height 2868 --mode crop-center
+
+# 6.5" 可选项
+python3 image_resizer.py --batch --input ./raw_screenshots --out ./appstore_6.5 \
+  --width 1284 --height 2778 --mode crop-center
+```
+
+`--mode` 支持 `crop-center` / `fit` / `fill`；输出命名与 GUI 一致（`原文件名_宽x高.扩展名`），复用同一套 `sips` 实现。
 
 ---
 
